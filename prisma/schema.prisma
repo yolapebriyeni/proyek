@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model detailtransaksi {
+  detail_id    Int       @id @default(autoincrement())
+  transaksi_id Int
+  produk_id    Int
+  qty          Int
+  subtotal     Decimal   @db.Decimal(12, 2)
+  produk       produk    @relation(fields: [produk_id], references: [produk_id], map: "DetailTransaksi_produk_id_fkey")
+  transaksi    transaksi @relation(fields: [transaksi_id], references: [transaksi_id], onDelete: Cascade, map: "DetailTransaksi_transaksi_id_fkey")
+
+  @@index([produk_id], map: "DetailTransaksi_produk_id_fkey")
+  @@index([transaksi_id], map: "DetailTransaksi_transaksi_id_fkey")
+}
+
+model kategori {
+  kategori_id   Int      @id @default(autoincrement())
+  nama_kategori String
+  produk        produk[]
+}
+
+model produk {
+  produk_id       Int               @id @default(autoincrement())
+  nama_produk     String
+  harga           Decimal           @db.Decimal(10, 2)
+  stok            Int               @default(0)
+  kategori_id     Int
+  detailtransaksi detailtransaksi[]
+  kategori        kategori          @relation(fields: [kategori_id], references: [kategori_id], onDelete: Cascade, map: "Produk_kategori_id_fkey")
+
+  @@index([kategori_id], map: "Produk_kategori_id_fkey")
+}
+
+model transaksi {
+  transaksi_id      Int               @id @default(autoincrement())
+  tanggal_waktu     DateTime          @default(now())
+  total_harga       Decimal           @db.Decimal(12, 2)
+  metode_pembayaran String
+  user_id           Int
+  detailtransaksi   detailtransaksi[]
+  user              user              @relation(fields: [user_id], references: [user_id], map: "Transaksi_user_id_fkey")
+
+  @@index([user_id], map: "Transaksi_user_id_fkey")
+}
+
+model user {
+  user_id   Int         @id @default(autoincrement())
+  username  String      @unique(map: "User_username_key")
+  password  String
+  role      String      @default("kasir")
+  transaksi transaksi[]
+}
